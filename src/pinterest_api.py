@@ -28,6 +28,33 @@ def init_db() -> None:
             created_at TEXT NOT NULL
         )
     """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS auto_runs (
+            run_date TEXT PRIMARY KEY,
+            created_at TEXT NOT NULL
+        )
+    """)
+    conn.commit()
+    conn.close()
+
+
+def auto_ran_today() -> bool:
+    init_db()
+    today = datetime.now().strftime("%Y-%m-%d")
+    conn = sqlite3.connect(DB_PATH)
+    row = conn.execute("SELECT 1 FROM auto_runs WHERE run_date = ?", (today,)).fetchone()
+    conn.close()
+    return row is not None
+
+
+def record_auto_run() -> None:
+    init_db()
+    now = datetime.now()
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute(
+        "INSERT OR REPLACE INTO auto_runs (run_date, created_at) VALUES (?, ?)",
+        (now.strftime("%Y-%m-%d"), now.isoformat()),
+    )
     conn.commit()
     conn.close()
 

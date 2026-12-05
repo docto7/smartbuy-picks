@@ -22,7 +22,7 @@ from src.media_builder import (
     create_vertical_pin_card,
     download_or_convert_image,
 )
-from src.pinterest_api import publish_pin
+from src.pinterest_api import auto_ran_today, publish_pin, record_auto_run
 from src.seo import generate_pin_seo
 from src.site_builder import build_product_page
 
@@ -149,6 +149,7 @@ def main() -> None:
     parser.add_argument("--video", help="Optional local video path (.mp4) to pad to 9:16")
     parser.add_argument("--query", help="Search Amazon.com for a keyword and process top results")
     parser.add_argument("--auto", action="store_true", help="Run seasonal + sentiment discovery for current month")
+    parser.add_argument("--force", action="store_true", help="Bypass once-per-day cooldown for --auto")
     parser.add_argument("--limit", type=int, default=3, help="Max products per run")
     parser.add_argument("--publish", action="store_true", help="Publish generated Pins via Pinterest API v5")
     parser.add_argument("--push", action="store_true", help="Commit & push docs/ to GitHub Pages")
@@ -178,6 +179,9 @@ def main() -> None:
             results.append(process_product(prod, do_publish=args.publish))
 
     elif args.auto:
+        if auto_ran_today() and not args.force:
+            print("Daily --auto run already completed today. Use --force to override.")
+            return
         theme, queries = get_seasonal_queries()
         print(f"Seasonal theme: {theme}")
         existing_asins = set()
@@ -196,6 +200,8 @@ def main() -> None:
                 existing_asins.add(prod.asin)
                 results.append(process_product(prod, do_publish=args.publish))
                 break
+        if results:
+            record_auto_run()
 
     else:
         parser.print_help()
