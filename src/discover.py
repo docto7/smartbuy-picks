@@ -20,18 +20,18 @@ HEADERS = {
 }
 
 SEASONAL_TOPICS = {
-    1: ("New Year Organization & Desk Reset", ["pantry organizer bins", "under sink organizer", "desk cable management"]),
-    2: ("Cozy Home & Early Spring Refresh", ["aesthetic vanity organizer", "milk frother coffee bar", "jewelry travel case"]),
-    3: ("Spring Cleaning & Closet Reset", ["closet storage organizer", "fridge organizer bins", "car vacuum portable"]),
-    4: ("Spring Home & Travel Prep", ["compression packing cubes", "air fryer silicone liner", "under bed storage"]),
-    5: ("Early Summer & Outdoor Living", ["insulated tumbler handle", "outdoor solar pathway lights", "travel toiletry bag"]),
-    6: ("Summer Travel & Kitchen Refresh", ["portable neck fan", "cold brew coffee maker", "packing cubes travel"]),
-    7: ("Mid-Summer Deals & Dorm Prep", ["dorm room organizer", "led desk lamp wireless", "compact makeup organizer"]),
-    8: ("Back-to-School & Desk Setup", ["monitor stand riser", "ergonomic laptop stand", "acrylic desk organizer"]),
-    9: ("Fall Cozy Home & Kitchen Prep", ["spice jar organizer set", "aesthetic throw blanket", "countertop coffee station"]),
-    10: ("Autumn Hosting & Warm Lighting", ["sunset projection lamp", "silicone utensil set", " entryway shoe rack"]),
-    11: ("Holiday Hosting & Giftable Gadgets", ["giftable kitchen gadgets", "charcuterie board set", "led vanity mirror"]),
-    12: ("Winter Cozy Home & Year-End Organization", ["under sink organizer", "coffee bar organizer", "desk setup aesthetic"]),
+    1: ("New Year Glow, Organization & Desk Reset", ["gold hoop earrings dainty", "desk cable management", "gua sha facial tool", "pantry organizer bins"]),
+    2: ("Valentine Gifts, Jewelry & Cozy Home", ["layered gold necklace dainty", "travel jewelry organizer box", "milk frother coffee bar", "aesthetic vanity organizer"]),
+    3: ("Spring Style, Beauty & Home Refresh", ["nylon crossbody bag everyday", "heatless hair curler silk", "fridge organizer bins", "car vacuum portable"]),
+    4: ("Spring Travel, Accessories & Kitchen", ["compression packing cubes", "gold hoop earrings dainty", "air fryer silicone liner", "rotating makeup organizer"]),
+    5: ("Early Summer Style & Outdoor Living", ["claw clips matte neutral", "insulated tumbler handle", "travel toiletry bag", "outdoor solar pathway lights"]),
+    6: ("Summer Travel, Jewelry & Skincare", ["waterproof gold bracelet dainty", "portable neck fan", "packing cubes travel", "cold brew coffee maker"]),
+    7: ("Mid-Summer Finds, Beauty & Dorm Prep", ["led vanity mirror", "magsafe portable charger", "dorm room organizer", "layered gold necklace dainty"]),
+    8: ("Back-to-School, Desk Setup & Style", ["monitor stand riser", "nylon crossbody bag everyday", "ergonomic laptop stand", "travel jewelry organizer box"]),
+    9: ("Fall Fashion, Jewelry & Cozy Home", ["gold hoop earrings dainty", "aesthetic throw blanket", "spice jar organizer set", "countertop coffee station"]),
+    10: ("Autumn Hosting, Beauty & Warm Lighting", ["sunset projection lamp", "gua sha facial tool", "silicone utensil set", "claw clips matte neutral"]),
+    11: ("Holiday Gift Guide: Jewelry, Beauty & Tech", ["layered gold necklace dainty", "led vanity mirror", "magsafe portable charger", "charcuterie board set"]),
+    12: ("Winter Gifts, Dainty Jewelry & Cozy Upgrades", ["dainty gold necklace gift", "travel jewelry organizer box", "heatless hair curler silk", "magsafe portable charger"]),
 }
 
 POSITIVE_SENTIMENT_WORDS = (

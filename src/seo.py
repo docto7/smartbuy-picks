@@ -16,11 +16,13 @@ class PinSEO:
 
 
 BOARD_RULES = [
+    (("necklace", "earring", "bracelet", "ring", "jewelry", "jewellery", "pendant", "hoop"), "Dainty Jewelry & Everyday Accessories"),
+    (("makeup", "skincare", "vanity", "hair", "mirror", "beauty", "gua sha", "curler", "roller"), "Beauty & Skincare Must-Haves"),
+    (("bag", "crossbody", "tote", "claw clip", "fashion", "outfit", "apparel", "scarf"), "Everyday Fashion & Bags"),
+    (("kitchen", "air fryer", "coffee", "frother", "spice", "meal", "utensil", "pod"), "Kitchen Gadgets & Meal Prep"),
+    (("desk", "monitor", "laptop", "cable", "lamp", "charger", "magsafe", "tech"), "Desk Setup & Tech Upgrades"),
+    (("travel", "packing", "luggage", "toiletry", "car", "portable"), "Travel & Everyday Life Hacks"),
     (("sink", "cabinet", "organizer", "storage", "rack", "bin", "closet", "pantry"), "Amazon Home Organization Finds"),
-    (("kitchen", "air fryer", "coffee", "frother", "spice", "meal", "utensil"), "Kitchen Gadgets & Meal Prep"),
-    (("desk", "monitor", "laptop", "cable", "lamp", "charger", "tech"), "Desk Setup & Tech Upgrades"),
-    (("makeup", "skincare", "vanity", "hair", "mirror", "beauty"), "Beauty & Skincare Must-Haves"),
-    (("travel", "packing", "luggage", "toiletry", "car"), "Travel & Everyday Life Hacks"),
 ]
 
 # Blend US + UK search vocabulary naturally so Pins rank in both US and UK search
@@ -73,11 +75,29 @@ def generate_pin_seo(product: Product) -> PinSEO:
     price_str = f" ({product.price})" if product.price else ""
     headline = _clean_short_title(short_title, max_len=48)
 
+    if "Jewelry" in board:
+        hashtags = "#daintyjewelry #jewelryfinds #giftideas #usdeals #ukfashion #smartbuypicks"
+        angle = "Thoughtful everyday accessory & giftable pick for US & UK shoppers."
+    elif "Beauty" in board:
+        hashtags = "#beautyfinds #skincarefinds #haircare #usdeals #ukbeauty #smartbuypicks"
+        angle = "Viral self-care & beauty routine upgrade loved by US & UK shoppers."
+    elif "Fashion" in board:
+        hashtags = "#everydaystyle #fashionfinds #outfitinspo #usdeals #ukfashion #smartbuypicks"
+        angle = "Versatile everyday style staple for US & UK wardrobes."
+    elif "Desk" in board:
+        hashtags = "#techfinds #desksetup #appleaccessories #usdeals #uktech #smartbuypicks"
+        angle = "Smart everyday tech upgrade for US & UK setups."
+    elif "Travel" in board:
+        hashtags = "#travelessentials #packinghacks #travelfinds #usdeals #uktravel #smartbuypicks"
+        angle = "Practical travel & on-the-go essential for US & UK trips."
+    else:
+        hashtags = "#amazonfinds #homeorganization #ukhome #usdeals #smartbuypicks"
+        angle = "Ideal for US & UK homes looking for practical, clutter-free everyday upgrades."
+
     description = (
         f"#ad #affiliate {short_title}{price_str} — {rating_str} Amazon bestseller for {month_name}!"
-        f"{dual_phrase} Ideal for US & UK homes looking for practical, clutter-free everyday upgrades. "
-        f"Tap through to check current price & availability on your local Amazon store. ✨ "
-        f"#amazonfinds #homeorganization #ukhome #usdeals #smartbuypicks"
+        f"{dual_phrase} {angle} "
+        f"Tap through to check current price & availability on your local Amazon store. ✨ {hashtags}"
     )
 
     alt_text = (

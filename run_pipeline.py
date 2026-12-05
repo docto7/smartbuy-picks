@@ -8,7 +8,7 @@ import shutil
 import subprocess
 from typing import List, Optional
 
-from config import ASSETS_DIR, BRAND_NAME, QUEUE_DIR, ROOT_DIR, SITE_BASE_URL
+from config import ASSETS_DIR, BRAND_NAME, DOCS_DIR, QUEUE_DIR, ROOT_DIR, SITE_BASE_URL
 from src.discover import (
     Product,
     build_regional_links,
@@ -180,11 +180,22 @@ def main() -> None:
     elif args.auto:
         theme, queries = get_seasonal_queries()
         print(f"Seasonal theme: {theme}")
+        existing_asins = set()
+        cat_file = DOCS_DIR / "catalog.json"
+        if cat_file.exists():
+            try:
+                existing_asins = {item.get("asin") for item in json.loads(cat_file.read_text(encoding="utf-8"))}
+            except Exception:
+                existing_asins = set()
         for q in queries:
             if len(results) >= args.limit:
                 break
-            for prod in search_amazon_us(q, limit=max(1, args.limit - len(results))):
+            for prod in search_amazon_us(q, limit=3):
+                if prod.asin in existing_asins:
+                    continue
+                existing_asins.add(prod.asin)
                 results.append(process_product(prod, do_publish=args.publish))
+                break
 
     else:
         parser.print_help()
