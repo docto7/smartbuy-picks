@@ -139,11 +139,21 @@ def build_product_page(product: Product, seo: PinSEO, asset_rel_path: str) -> st
     return f"{SITE_BASE_URL}/p/{product.asin}.html"
 
 
-def rebuild_rss_feed(catalog: List[dict]) -> Path:
-    """Rebuild docs/rss.xml for Pinterest's built-in RSS auto-publisher."""
-    DOCS_DIR.mkdir(parents=True, exist_ok=True)
+BOARD_RSS_SLUGS = {
+    "Dainty Jewelry & Everyday Accessories": "rss-jewelry.xml",
+    "Beauty & Skincare Must-Haves": "rss-beauty.xml",
+    "Everyday Fashion & Bags": "rss-fashion.xml",
+    "Kitchen Gadgets & Meal Prep": "rss-kitchen.xml",
+    "Desk Setup & Tech Upgrades": "rss-tech.xml",
+    "Travel & Everyday Life Hacks": "rss-travel.xml",
+    "Amazon Home Organization Finds": "rss-home.xml",
+    "Best Amazon Finds Under $30": "rss-deals.xml",
+}
+
+
+def _build_rss_xml(items: List[dict], feed_title: str) -> str:
     items_xml = []
-    for item in catalog[:50]:
+    for item in items[:50]:
         asin = item["asin"]
         link = f"{SITE_BASE_URL}/p/{asin}.html"
         pin_rel = item.get("pin_asset") or item.get("asset", "")
@@ -163,19 +173,34 @@ def rebuild_rss_feed(catalog: List[dict]) -> Path:
       <description>{desc}</description>{media_tag}
     </item>""")
 
-    rss_xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
   <channel>
-    <title>{html.escape(BRAND_NAME)}</title>
+    <title>{html.escape(feed_title)}</title>
     <link>{html.escape(SITE_BASE_URL)}/</link>
-    <description>Curated Amazon home organization, kitchen gadgets, and tech finds for US, UK &amp; global shoppers.</description>
+    <description>Curated Amazon finds for US, UK &amp; global shoppers.</description>
     <language>en-us</language>
 {chr(10).join(items_xml)}
   </channel>
 </rss>
 """
+
+
+def rebuild_rss_feed(catalog: List[dict]) -> Path:
+    """Rebuild master docs/rss.xml and per-board RSS feeds for Pinterest."""
+    DOCS_DIR.mkdir(parents=True, exist_ok=True)
     out = DOCS_DIR / "rss.xml"
-    out.write_text(rss_xml, encoding="utf-8")
+    out.write_text(_build_rss_xml(catalog, BRAND_NAME), encoding="utf-8")
+
+    by_board: dict[str, List[dict]] = {}
+    for item in catalog:
+        board = item.get("board", "Best Amazon Finds Under $30")
+        by_board.setdefault(board, []).append(item)
+
+    for board, items in by_board.items():
+        slug = BOARD_RSS_SLUGS.get(board, "rss-other.xml")
+        (DOCS_DIR / slug).write_text(_build_rss_xml(items, f"{BRAND_NAME} — {board}"), encoding="utf-8")
+
     return out
 
 
