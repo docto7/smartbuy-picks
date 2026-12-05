@@ -1,5 +1,6 @@
-"""Static GitHub Pages generator (docs/index.html and docs/p/<asin>.html) with OneLink support."""
+"""Static GitHub Pages generator (docs/index.html, docs/p/<asin>.html, and docs/rss.xml) with OneLink support."""
 
+from email.utils import formatdate
 import html
 import json
 from pathlib import Path
@@ -123,15 +124,59 @@ def build_product_page(product: Product, seo: PinSEO, asset_rel_path: str) -> st
     catalog.insert(0, {
         "asin": product.asin,
         "title": seo.title,
+        "description": seo.description,
         "board": seo.board_name,
         "price": product.price,
         "rating": product.rating,
         "asset": asset_rel_path,
+        "pin_asset": f"assets/{product.asin}_pin.jpg",
         "us_url": us_url,
+        "pub_date": formatdate(usegmt=True),
     })
     CATALOG_JSON.write_text(json.dumps(catalog, indent=2), encoding="utf-8")
     rebuild_index_page(catalog)
+    rebuild_rss_feed(catalog)
     return f"{SITE_BASE_URL}/p/{product.asin}.html"
+
+
+def rebuild_rss_feed(catalog: List[dict]) -> Path:
+    """Rebuild docs/rss.xml for Pinterest's built-in RSS auto-publisher."""
+    DOCS_DIR.mkdir(parents=True, exist_ok=True)
+    items_xml = []
+    for item in catalog[:50]:
+        asin = item["asin"]
+        link = f"{SITE_BASE_URL}/p/{asin}.html"
+        pin_rel = item.get("pin_asset") or item.get("asset", "")
+        img_path = DOCS_DIR / pin_rel
+        if not img_path.exists():
+            pin_rel = item.get("asset", "")
+        img_url = f"{SITE_BASE_URL}/{pin_rel}" if pin_rel else ""
+        title = html.escape(item.get("title", asin))
+        desc = html.escape(item.get("description") or f"#ad #affiliate {title}")
+        pub = html.escape(item.get("pub_date") or formatdate(usegmt=True))
+        media_tag = f'\n      <media:content url="{html.escape(img_url)}" medium="image" type="image/jpeg"/>\n      <enclosure url="{html.escape(img_url)}" type="image/jpeg" length="0"/>' if img_url else ""
+        items_xml.append(f"""    <item>
+      <title>{title}</title>
+      <link>{html.escape(link)}</link>
+      <guid isPermaLink="true">{html.escape(link)}</guid>
+      <pubDate>{pub}</pubDate>
+      <description>{desc}</description>{media_tag}
+    </item>""")
+
+    rss_xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>{html.escape(BRAND_NAME)}</title>
+    <link>{html.escape(SITE_BASE_URL)}/</link>
+    <description>Curated Amazon home organization, kitchen gadgets, and tech finds for US, UK &amp; global shoppers.</description>
+    <language>en-us</language>
+{chr(10).join(items_xml)}
+  </channel>
+</rss>
+"""
+    out = DOCS_DIR / "rss.xml"
+    out.write_text(rss_xml, encoding="utf-8")
+    return out
 
 
 def rebuild_index_page(catalog: List[dict]) -> Path:

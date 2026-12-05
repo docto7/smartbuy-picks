@@ -1,13 +1,14 @@
 """Main orchestrator CLI for the International Pinterest & Amazon Affiliate Suite."""
 
 import argparse
+import csv
 import json
 from pathlib import Path
 import shutil
 import subprocess
 from typing import List, Optional
 
-from config import ASSETS_DIR, BRAND_NAME, QUEUE_DIR, ROOT_DIR
+from config import ASSETS_DIR, BRAND_NAME, QUEUE_DIR, ROOT_DIR, SITE_BASE_URL
 from src.discover import (
     Product,
     build_regional_links,
@@ -57,12 +58,20 @@ def process_product(
             price=product.price,
             brand=BRAND_NAME,
         )
+        shutil.copy2(pin_jpg, ASSETS_DIR / f"{product.asin}_pin.jpg")
 
     vertical_video = None
     if local_video:
         vertical_video = convert_video_to_vertical(Path(local_video), item_dir / f"{product.asin}_vertical.mp4")
 
     page_url = build_product_page(product, seo, site_asset_rel)
+    _update_bulk_csv(
+        title=seo.title,
+        media_url=f"{SITE_BASE_URL}/assets/{product.asin}_pin.jpg" if pin_jpg.exists() else "",
+        board=seo.board_name,
+        description=seo.description,
+        link=page_url,
+    )
 
     metadata = {
         "asin": product.asin,
@@ -94,6 +103,31 @@ def process_product(
 
     metadata["publish_result"] = publish_result
     return metadata
+
+
+def _update_bulk_csv(title: str, media_url: str, board: str, description: str, link: str) -> None:
+    """Maintain pins_queue/pinterest_bulk_upload.csv for Pinterest's Bulk Create Pins tool."""
+    QUEUE_DIR.mkdir(parents=True, exist_ok=True)
+    csv_path = QUEUE_DIR / "pinterest_bulk_upload.csv"
+    fieldnames = ["Title", "Media URL", "Pinterest board", "Thumbnail", "Description", "Link", "Publish date", "Keywords"]
+    rows = []
+    if csv_path.exists():
+        with csv_path.open("r", newline="", encoding="utf-8") as f:
+            rows = [r for r in csv.DictReader(f) if r.get("Link") != link]
+    rows.insert(0, {
+        "Title": title,
+        "Media URL": media_url,
+        "Pinterest board": board,
+        "Thumbnail": "",
+        "Description": description,
+        "Link": link,
+        "Publish date": "",
+        "Keywords": "amazon finds, home organization, us deals, uk home",
+    })
+    with csv_path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def push_to_github(message: str = "Update affiliate deal pages") -> None:
