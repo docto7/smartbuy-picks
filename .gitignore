@@ -1,0 +1,21 @@
+# Environment & secrets
+.env
+*.env
+!*.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local runtime state & generated queue
+data/
+pins_queue/
+pins/
+*.db
+*.sqlite
+*.log
+
+# OS
+.DS_Store

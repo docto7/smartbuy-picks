@@ -1,0 +1,198 @@
+"""Seasonal & sentiment-aware Amazon US product discovery and metadata parser."""
+
+from dataclasses import dataclass, field
+from datetime import datetime
+import html as html_lib
+import re
+from typing import Dict, List, Optional
+import urllib.parse
+import requests
+
+from config import AMAZON_DOMAINS, AMAZON_TAGS
+
+HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+    ),
+    "Accept-Language": "en-US,en;q=0.9",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+}
+
+SEASONAL_TOPICS = {
+    1: ("New Year Organization & Desk Reset", ["pantry organizer bins", "under sink organizer", "desk cable management"]),
+    2: ("Cozy Home & Early Spring Refresh", ["aesthetic vanity organizer", "milk frother coffee bar", "jewelry travel case"]),
+    3: ("Spring Cleaning & Closet Reset", ["closet storage organizer", "fridge organizer bins", "car vacuum portable"]),
+    4: ("Spring Home & Travel Prep", ["compression packing cubes", "air fryer silicone liner", "under bed storage"]),
+    5: ("Early Summer & Outdoor Living", ["insulated tumbler handle", "outdoor solar pathway lights", "travel toiletry bag"]),
+    6: ("Summer Travel & Kitchen Refresh", ["portable neck fan", "cold brew coffee maker", "packing cubes travel"]),
+    7: ("Mid-Summer Deals & Dorm Prep", ["dorm room organizer", "led desk lamp wireless", "compact makeup organizer"]),
+    8: ("Back-to-School & Desk Setup", ["monitor stand riser", "ergonomic laptop stand", "acrylic desk organizer"]),
+    9: ("Fall Cozy Home & Kitchen Prep", ["spice jar organizer set", "aesthetic throw blanket", "countertop coffee station"]),
+    10: ("Autumn Hosting & Warm Lighting", ["sunset projection lamp", "silicone utensil set", " entryway shoe rack"]),
+    11: ("Holiday Hosting & Giftable Gadgets", ["giftable kitchen gadgets", "charcuterie board set", "led vanity mirror"]),
+    12: ("Winter Cozy Home & Year-End Organization", ["under sink organizer", "coffee bar organizer", "desk setup aesthetic"]),
+}
+
+POSITIVE_SENTIMENT_WORDS = (
+    "love", "worth", "sturdy", "game changer", "life saver", "easy to assemble",
+    "great quality", "looks great", "neat", "space saver", "recommend", "perfect",
+    "durable", "amazing", "best purchase",
+)
+NEGATIVE_SENTIMENT_WORDS = (
+    "broke", "cheap plastic", "flimsy", "missing parts", "returned", "waste of money",
+    "disappointed", "leaks", "stopped working", "terrible", "defective",
+)
+
+
+@dataclass
+class Product:
+    asin: str
+    title: str
+    category: str = "Home Organization"
+    price: str = ""
+    rating: float = 0.0
+    review_count: int = 0
+    image_url: str = ""
+    sentiment_score: float = 0.0
+    sentiment_summary: str = ""
+    seasonal_theme: str = ""
+    source_url: str = ""
+    affiliate_links: Dict[str, str] = field(default_factory=dict)
+
+
+def extract_asin(url_or_asin: str) -> Optional[str]:
+    """Extract a 10-character Amazon ASIN from a URL or return it if already an ASIN."""
+    text = url_or_asin.strip()
+    if re.fullmatch(r"[A-Z0-9]{10}", text):
+        return text
+    decoded = urllib.parse.unquote(text)
+    for pattern in (
+        r"/(?:dp|gp/product|d|product)/([A-Z0-9]{10})(?:[/?&#]|$)",
+        r"/(B0[A-Z0-9]{8})(?:[/?&#]|$)",
+        r"(?:asin|pd_rd_i)=([A-Z0-9]{10})",
+    ):
+        match = re.search(pattern, decoded, re.IGNORECASE)
+        if match:
+            return match.group(1).upper()
+    return None
+
+
+def build_regional_links(asin: str) -> Dict[str, str]:
+    """Build Amazon affiliate links for US and all configured international stores."""
+    links: Dict[str, str] = {}
+    us_tag = AMAZON_TAGS.get("US", "")
+    for code, (domain, _label) in AMAZON_DOMAINS.items():
+        tag = AMAZON_TAGS.get(code, "")
+        # Simplified OneLink countries (CA, UK, DE, FR, IT, ES) can use a dedicated tag if set,
+        # or fall back to direct product URLs when OneLink JS handles localization.
+        if tag:
+            links[code] = f"https://www.{domain}/dp/{asin}?tag={tag}"
+        elif code == "US" and us_tag:
+            links[code] = f"https://www.{domain}/dp/{asin}?tag={us_tag}"
+        else:
+            links[code] = f"https://www.{domain}/dp/{asin}"
+    return links
+
+
+def get_seasonal_queries(month: Optional[int] = None) -> tuple[str, List[str]]:
+    """Return the seasonal theme and search queries for the given or current month."""
+    m = month or datetime.now().month
+    return SEASONAL_TOPICS.get(m, SEASONAL_TOPICS[12])
+
+
+def _is_blocked(html_text: str) -> bool:
+    lower = html_text.lower()
+    return "validatecaptcha" in lower or "enter the characters you see below" in lower
+
+
+def _score_sentiment(html_text: str, rating: float, review_count: int) -> tuple[float, str]:
+    lower = html_text.lower()
+    pos = sum(lower.count(w) for w in POSITIVE_SENTIMENT_WORDS)
+    neg = sum(lower.count(w) for w in NEGATIVE_SENTIMENT_WORDS)
+    base = (rating / 5.0) * 60.0 if rating else 35.0
+    volume_bonus = min(20.0, (review_count / 500.0) * 10.0) if review_count else 0.0
+    sentiment_delta = min(20.0, max(-20.0, (pos - neg * 2) * 2.5))
+    score = round(min(100.0, max(0.0, base + volume_bonus + sentiment_delta)), 1)
+    summary = f"{rating:.1f}★ ({review_count:,} reviews) • +{pos}/-{neg} sentiment signals"
+    return score, summary
+
+
+def fetch_product_by_asin(asin: str, category: str = "Home Organization", seasonal_theme: str = "") -> Optional[Product]:
+    """Fetch product title, price, rating, image, and sentiment from Amazon.com."""
+    url = f"https://www.amazon.com/dp/{asin}"
+    try:
+        resp = requests.get(url, headers=HEADERS, timeout=15)
+        if resp.status_code != 200 or _is_blocked(resp.text):
+            return None
+        txt = resp.text
+    except requests.RequestException:
+        return None
+
+    title_m = re.search(r'id="productTitle"[^>]*>(.*?)</span>', txt, re.S | re.I)
+    if not title_m:
+        title_m = re.search(r"<title>(.*?)</title>", txt, re.S | re.I)
+    title = html_lib.unescape(re.sub(r"<[^>]+>", "", title_m.group(1))).strip() if title_m else f"Amazon Find {asin}"
+    title = re.sub(r"^Amazon\.com:\s*", "", title).strip()
+
+    price_m = re.search(r'class="a-offscreen"[^>]*>(\$[\d,.]+)<', txt)
+    price = price_m.group(1) if price_m else ""
+
+    rating_m = re.search(r"([\d.]+)\s+out of\s+5\s+stars", txt)
+    rating = float(rating_m.group(1)) if rating_m else 4.5
+
+    rev_m = re.search(r'id="acrCustomerReviewText"[^>]*>([\d,]+)\s+ratings', txt)
+    review_count = int(rev_m.group(1).replace(",", "")) if rev_m else 0
+
+    img_m = re.search(r'"hiRes":"(https://m\.media-amazon\.com/images/I/[^"]+)"', txt)
+    if not img_m:
+        img_m = re.search(r'"large":"(https://m\.media-amazon\.com/images/I/[^"]+)"', txt)
+    image_url = img_m.group(1) if img_m else ""
+
+    score, summary = _score_sentiment(txt, rating, review_count)
+    return Product(
+        asin=asin,
+        title=title,
+        category=category,
+        price=price,
+        rating=rating,
+        review_count=review_count,
+        image_url=image_url,
+        sentiment_score=score,
+        sentiment_summary=summary,
+        seasonal_theme=seasonal_theme,
+        source_url=url,
+        affiliate_links=build_regional_links(asin),
+    )
+
+
+def search_amazon_us(query: str, limit: int = 5, min_rating: float = 4.3) -> List[Product]:
+    """Search Amazon.com for a query and return top products sorted by sentiment score."""
+    encoded = urllib.parse.quote_plus(query)
+    url = f"https://www.amazon.com/s?k={encoded}&s=exact-aware-popularity-rank"
+    try:
+        resp = requests.get(url, headers=HEADERS, timeout=15)
+        if resp.status_code != 200 or _is_blocked(resp.text):
+            return []
+        txt = resp.text
+    except requests.RequestException:
+        return []
+
+    theme, _ = get_seasonal_queries()
+    asins = []
+    for m in re.findall(r'data-asin="([A-Z0-9]{10})"', txt):
+        if m not in asins:
+            asins.append(m)
+        if len(asins) >= limit * 2:
+            break
+
+    products: List[Product] = []
+    for asin in asins:
+        prod = fetch_product_by_asin(asin, category=query.title(), seasonal_theme=theme)
+        if prod and prod.rating >= min_rating and prod.image_url:
+            products.append(prod)
+        if len(products) >= limit:
+            break
+
+    products.sort(key=lambda p: p.sentiment_score, reverse=True)
+    return products
