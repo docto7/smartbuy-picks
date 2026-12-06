@@ -43,4 +43,4 @@ AMAZON_ONELINK_SCRIPT_URL = os.getenv("AMAZON_ONELINK_SCRIPT_URL", "").strip()
 PINTEREST_VERIFY_META = os.getenv("PINTEREST_VERIFY_META", "").strip()
 PINTEREST_ACCESS_TOKEN = os.getenv("PINTEREST_ACCESS_TOKEN", "").strip()
 PINTEREST_SANDBOX = os.getenv("PINTEREST_SANDBOX", "false").lower() == "true"
-MAX_PINS_PER_DAY = int(os.getenv("MAX_PINS_PER_DAY", "3"))
+MAX_PINS_PER_DAY = int(os.getenv("MAX_PINS_PER_DAY", "2"))

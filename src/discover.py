@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 import html as html_lib
+import random
 import re
 from typing import Dict, List, Optional
 import urllib.parse
@@ -20,18 +21,67 @@ HEADERS = {
 }
 
 SEASONAL_TOPICS = {
-    1: ("New Year Glow, Organization & Desk Reset", ["gold hoop earrings dainty", "desk cable management", "gua sha facial tool", "pantry organizer bins"]),
-    2: ("Valentine Gifts, Jewelry & Cozy Home", ["layered gold necklace dainty", "travel jewelry organizer box", "milk frother coffee bar", "aesthetic vanity organizer"]),
-    3: ("Spring Style, Beauty & Home Refresh", ["nylon crossbody bag everyday", "heatless hair curler silk", "fridge organizer bins", "car vacuum portable"]),
-    4: ("Spring Travel, Accessories & Kitchen", ["compression packing cubes", "gold hoop earrings dainty", "air fryer silicone liner", "rotating makeup organizer"]),
-    5: ("Early Summer Style & Outdoor Living", ["claw clips matte neutral", "insulated tumbler handle", "travel toiletry bag", "outdoor solar pathway lights"]),
-    6: ("Summer Travel, Jewelry & Skincare", ["waterproof gold bracelet dainty", "portable neck fan", "packing cubes travel", "cold brew coffee maker"]),
-    7: ("Mid-Summer Finds, Beauty & Dorm Prep", ["led vanity mirror", "magsafe portable charger", "dorm room organizer", "layered gold necklace dainty"]),
-    8: ("Back-to-School, Desk Setup & Style", ["monitor stand riser", "nylon crossbody bag everyday", "ergonomic laptop stand", "travel jewelry organizer box"]),
-    9: ("Fall Fashion, Jewelry & Cozy Home", ["gold hoop earrings dainty", "aesthetic throw blanket", "spice jar organizer set", "countertop coffee station"]),
-    10: ("Autumn Hosting, Beauty & Warm Lighting", ["sunset projection lamp", "gua sha facial tool", "silicone utensil set", "claw clips matte neutral"]),
-    11: ("Holiday Gift Guide: Jewelry, Beauty & Tech", ["layered gold necklace dainty", "led vanity mirror", "magsafe portable charger", "charcuterie board set"]),
-    12: ("Winter Gifts, Dainty Jewelry & Cozy Upgrades", ["dainty gold necklace gift", "travel jewelry organizer box", "heatless hair curler silk", "magsafe portable charger"]),
+    1: ("New Year Glow, Organization & Desk Reset", [
+        "gold hoop earrings dainty", "desk cable management", "gua sha facial tool", "pantry organizer bins",
+        "heatless hair curler silk", "travel jewelry organizer box", "milk frother handheld", "magsafe portable charger",
+        "nylon crossbody bag everyday", "under sink organizer", "acrylic makeup organizer", "compression packing cubes",
+    ]),
+    2: ("Valentine Gifts, Jewelry & Cozy Home", [
+        "layered gold necklace dainty", "travel jewelry organizer box", "milk frother coffee bar", "aesthetic vanity organizer",
+        "gold hoop earrings dainty", "silk pillowcase hair", "sunset projection lamp", "nylon crossbody bag everyday",
+        "claw clips matte neutral", "jewelry dish ceramic", "magsafe portable charger", "iced coffee glass tumbler",
+    ]),
+    3: ("Spring Style, Beauty & Home Refresh", [
+        "nylon crossbody bag everyday", "heatless hair curler silk", "fridge organizer bins", "car vacuum portable",
+        "gold hoop earrings dainty", "rotating makeup organizer", "compression packing cubes", "air fryer silicone liner",
+        "claw clips matte neutral", "layered gold necklace dainty", "desk mat leather", "travel toiletry bag",
+    ]),
+    4: ("Spring Travel, Accessories & Kitchen", [
+        "compression packing cubes", "gold hoop earrings dainty", "air fryer silicone liner", "rotating makeup organizer",
+        "travel jewelry organizer box", "nylon crossbody bag everyday", "portable neck fan", "iced coffee glass tumbler",
+        "gua sha facial tool", "desk cable management", "under bed storage", "layered gold necklace dainty",
+    ]),
+    5: ("Early Summer Style & Outdoor Living", [
+        "claw clips matte neutral", "insulated tumbler handle", "travel toiletry bag", "outdoor solar pathway lights",
+        "waterproof gold bracelet dainty", "nylon crossbody bag everyday", "portable neck fan", "compression packing cubes",
+        "heatless hair curler silk", "gold hoop earrings dainty", "mini car vacuum", "iced coffee glass tumbler",
+    ]),
+    6: ("Summer Travel, Jewelry & Skincare", [
+        "waterproof gold bracelet dainty", "portable neck fan", "packing cubes travel", "cold brew coffee maker",
+        "gold hoop earrings dainty", "travel jewelry organizer box", "nylon crossbody bag everyday", "ice roller facial",
+        "claw clips matte neutral", "magsafe portable charger", "insulated tumbler handle", "sunset projection lamp",
+    ]),
+    7: ("Mid-Summer Finds, Beauty & Dorm Prep", [
+        "led vanity mirror", "magsafe portable charger", "dorm room organizer", "layered gold necklace dainty",
+        "rotating makeup organizer", "travel jewelry organizer box", "nylon crossbody bag everyday", "desk lamp wireless",
+        "claw clips matte neutral", "compression packing cubes", "milk frother handheld", "gold hoop earrings dainty",
+    ]),
+    8: ("Back-to-School, Desk Setup & Style", [
+        "monitor stand riser", "nylon crossbody bag everyday", "ergonomic laptop stand", "travel jewelry organizer box",
+        "acrylic desk organizer", "gold hoop earrings dainty", "magsafe portable charger", "led vanity mirror",
+        "claw clips matte neutral", "insulated tumbler handle", "desk cable management", "heatless hair curler silk",
+    ]),
+    9: ("Fall Fashion, Jewelry & Cozy Home", [
+        "gold hoop earrings dainty", "aesthetic throw blanket", "spice jar organizer set", "countertop coffee station",
+        "layered gold necklace dainty", "nylon crossbody bag everyday", "sunset projection lamp", "gua sha facial tool",
+        "claw clips matte neutral", "milk frother handheld", "rotating makeup organizer", "desk mat leather",
+    ]),
+    10: ("Autumn Hosting, Beauty & Warm Lighting", [
+        "sunset projection lamp", "gua sha facial tool", "silicone utensil set", "claw clips matte neutral",
+        "gold hoop earrings dainty", "aesthetic throw blanket", "countertop coffee station", "travel jewelry organizer box",
+        "nylon crossbody bag everyday", "led vanity mirror", "spice jar organizer set", "magsafe portable charger",
+    ]),
+    11: ("Holiday Gift Guide: Jewelry, Beauty & Tech", [
+        "layered gold necklace dainty", "led vanity mirror", "magsafe portable charger", "charcuterie board set",
+        "travel jewelry organizer box", "heatless hair curler silk", "gold hoop earrings dainty", "milk frother handheld",
+        "nylon crossbody bag everyday", "sunset projection lamp", "gua sha facial tool", "compression packing cubes",
+    ]),
+    12: ("Winter Gifts, Dainty Jewelry & Cozy Upgrades", [
+        "dainty gold necklace gift", "travel jewelry organizer box", "heatless hair curler silk", "magsafe portable charger",
+        "gold hoop earrings dainty", "led vanity mirror", "nylon crossbody bag everyday", "milk frother handheld",
+        "claw clips matte neutral", "gua sha facial tool", "sunset projection lamp", "compression packing cubes",
+        "rotating makeup organizer", "aesthetic throw blanket", "desk mat leather",
+    ]),
 }
 
 POSITIVE_SENTIMENT_WORDS = (
@@ -96,9 +146,13 @@ def build_regional_links(asin: str) -> Dict[str, str]:
 
 
 def get_seasonal_queries(month: Optional[int] = None) -> tuple[str, List[str]]:
-    """Return the seasonal theme and search queries for the given or current month."""
-    m = month or datetime.now().month
-    return SEASONAL_TOPICS.get(m, SEASONAL_TOPICS[12])
+    """Return the seasonal theme and daily-rotated search queries for the given or current month."""
+    now = datetime.now()
+    m = month or now.month
+    theme, queries = SEASONAL_TOPICS.get(m, SEASONAL_TOPICS[12])
+    rotated = list(queries)
+    random.Random(now.strftime("%Y-%m-%d")).shuffle(rotated)
+    return theme, rotated
 
 
 def _is_blocked(html_text: str) -> bool:

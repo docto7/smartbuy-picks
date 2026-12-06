@@ -150,7 +150,7 @@ def main() -> None:
     parser.add_argument("--query", help="Search Amazon.com for a keyword and process top results")
     parser.add_argument("--auto", action="store_true", help="Run seasonal + sentiment discovery for current month")
     parser.add_argument("--force", action="store_true", help="Bypass once-per-day cooldown for --auto")
-    parser.add_argument("--limit", type=int, default=3, help="Max products per run")
+    parser.add_argument("--limit", type=int, default=2, help="Max products per run")
     parser.add_argument("--publish", action="store_true", help="Publish generated Pins via Pinterest API v5")
     parser.add_argument("--push", action="store_true", help="Commit & push docs/ to GitHub Pages")
     args = parser.parse_args()
