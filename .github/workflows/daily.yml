@@ -1,0 +1,59 @@
+name: Daily SmartBuy Picks Update
+
+on:
+  schedule:
+    # Runs daily at 10:00 AM IST (04:30 UTC)
+    - cron: '30 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-deals:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run SmartBuy Picks pipeline
+        env:
+          AMAZON_US_TAG: ${{ vars.AMAZON_US_TAG || 'smartbuyloot-20' }}
+          AMAZON_UK_TAG: ${{ vars.AMAZON_UK_TAG || '' }}
+          AMAZON_CA_TAG: ${{ vars.AMAZON_CA_TAG || '' }}
+          AMAZON_DE_TAG: ${{ vars.AMAZON_DE_TAG || '' }}
+          AMAZON_FR_TAG: ${{ vars.AMAZON_FR_TAG || '' }}
+          AMAZON_IT_TAG: ${{ vars.AMAZON_IT_TAG || '' }}
+          AMAZON_ES_TAG: ${{ vars.AMAZON_ES_TAG || '' }}
+          AMAZON_IN_TAG: ${{ vars.AMAZON_IN_TAG || 'smartbuyloot-21' }}
+          SITE_BASE_URL: ${{ vars.SITE_BASE_URL || 'https://docto7.github.io/smartbuy-picks' }}
+          BRAND_NAME: ${{ vars.BRAND_NAME || 'SmartBuy Picks' }}
+          AMAZON_ONELINK_SCRIPT_URL: ${{ vars.AMAZON_ONELINK_SCRIPT_URL || '' }}
+          PINTEREST_VERIFY_META: ${{ vars.PINTEREST_VERIFY_META || '' }}
+          PINTEREST_ACCESS_TOKEN: ${{ secrets.PINTEREST_ACCESS_TOKEN }}
+        run: |
+          PUBLISH_FLAG=""
+          if [ -n "$PINTEREST_ACCESS_TOKEN" ]; then
+            PUBLISH_FLAG="--publish"
+          fi
+          python3 run_pipeline.py --auto --limit 2 $PUBLISH_FLAG
+
+      - name: Commit and push updated docs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/
+          if ! git diff --cached --quiet; then
+            git commit -m "Daily SmartBuy Picks auto-update"
+            git push
+          else
+            echo "No new changes in docs/ to commit."
+          fi
